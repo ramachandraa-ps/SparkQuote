@@ -1,106 +1,227 @@
-import { type User, type InsertUser, type CompanySettings, type InsertCompanySettings, type Quotation, type InsertQuotation } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { 
+  type User, 
+  type InsertUser, 
+  type CompanySettings, 
+  type InsertCompanySettings, 
+  type Quotation, 
+  type InsertQuotation,
+  type Client,
+  type InsertClient,
+  type CreateUserRequest,
+  type LoginRequest,
+  users,
+  companySettings,
+  quotations,
+  clients
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
+  // User operations
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  createUserByAdmin(user: CreateUserRequest, adminId: string): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  updateUser(id: string, updates: Partial<InsertUser>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
+  authenticateUser(credentials: LoginRequest): Promise<User | null>;
   
+  // Company settings
   getCompanySettings(): Promise<CompanySettings | undefined>;
   updateCompanySettings(settings: InsertCompanySettings): Promise<CompanySettings>;
   
-  createQuotation(quotation: InsertQuotation): Promise<Quotation>;
+  // Quotations
+  createQuotation(quotation: InsertQuotation, userId: string): Promise<Quotation>;
   getQuotations(): Promise<Quotation[]>;
+  getQuotationsByUser(userId: string): Promise<Quotation[]>;
   getQuotation(id: string): Promise<Quotation | undefined>;
+  updateQuotation(id: string, updates: Partial<InsertQuotation>): Promise<Quotation>;
+  
+  // Clients
+  createClient(client: InsertClient, userId: string): Promise<Client>;
+  getClients(): Promise<Client[]>;
+  getClient(id: string): Promise<Client | undefined>;
+  updateClient(id: string, updates: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private companySettings: CompanySettings | undefined;
-  private quotations: Map<string, Quotation>;
-  private quotationCounter: number = 1;
-
-  constructor() {
-    this.users = new Map();
-    this.quotations = new Map();
-    
-    // Initialize default company settings
-    this.companySettings = {
-      id: randomUUID(),
-      name: "Sparks AI Solutions",
-      address: "123 Tech Park, Innovation District, Bangalore, Karnataka 560001, India",
-      phone: "+91 80 4567 8910",
-      email: "info@sparksaisolutions.com",
-      website: "www.sparksaisolutions.com",
-      logoUrl: null,
-      quotationCounter: 1,
-      updatedAt: new Date(),
-    };
-  }
-
+export class DatabaseStorage implements IStorage {
+  // User operations
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const hashedPassword = await bcrypt.hash(user.password, 10);
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        ...user,
+        password: hashedPassword,
+      })
+      .returning();
+    return newUser;
+  }
+
+  async createUserByAdmin(user: CreateUserRequest, adminId: string): Promise<User> {
+    const hashedPassword = await bcrypt.hash(user.password, 10);
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        ...user,
+        password: hashedPassword,
+        createdBy: adminId,
+      })
+      .returning();
+    return newUser;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async updateUser(id: string, updates: Partial<InsertUser>): Promise<User> {
+    if (updates.password) {
+      updates.password = await bcrypt.hash(updates.password, 10);
+    }
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
+  }
+
+  async authenticateUser(credentials: LoginRequest): Promise<User | null> {
+    const user = await this.getUserByEmail(credentials.email);
+    if (!user) return null;
+    
+    const isValid = await bcrypt.compare(credentials.password, user.password);
+    return isValid ? user : null;
+  }
+
+  // Company settings
   async getCompanySettings(): Promise<CompanySettings | undefined> {
-    return this.companySettings;
+    const [settings] = await db.select().from(companySettings).limit(1);
+    return settings;
   }
 
   async updateCompanySettings(settings: InsertCompanySettings): Promise<CompanySettings> {
-    const updated: CompanySettings = {
-      ...this.companySettings!,
-      ...settings,
-      updatedAt: new Date(),
-    };
-    this.companySettings = updated;
-    this.quotationCounter = settings.quotationCounter || this.quotationCounter;
-    return updated;
+    const existing = await this.getCompanySettings();
+    
+    if (existing) {
+      const [updated] = await db
+        .update(companySettings)
+        .set({ ...settings, updatedAt: new Date() })
+        .where(eq(companySettings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(companySettings)
+        .values(settings)
+        .returning();
+      return created;
+    }
   }
 
-  async createQuotation(insertQuotation: InsertQuotation): Promise<Quotation> {
-    const id = randomUUID();
-    const quotationNumber = `QT-${String(this.quotationCounter).padStart(4, '0')}`;
+  // Quotations
+  async createQuotation(quotation: InsertQuotation, userId: string): Promise<Quotation> {
+    const settings = await this.getCompanySettings();
+    const quotationNumber = `QT-${String(settings?.quotationCounter || 1).padStart(4, '0')}`;
     
-    const quotation: Quotation = {
-      ...insertQuotation,
-      id,
-      quotationNumber,
-      createdAt: new Date(),
-    };
-    
-    this.quotations.set(id, quotation);
-    this.quotationCounter++;
-    
-    // Update company settings with new counter
-    if (this.companySettings) {
-      this.companySettings.quotationCounter = this.quotationCounter;
+    const [newQuotation] = await db
+      .insert(quotations)
+      .values({
+        ...quotation,
+        quotationNumber,
+        createdBy: userId,
+      })
+      .returning();
+
+    // Update quotation counter
+    if (settings) {
+      await this.updateCompanySettings({
+        ...settings,
+        quotationCounter: (settings.quotationCounter || 1) + 1,
+      });
     }
-    
-    return quotation;
+
+    return newQuotation;
   }
 
   async getQuotations(): Promise<Quotation[]> {
-    return Array.from(this.quotations.values()).sort(
-      (a, b) => b.createdAt!.getTime() - a.createdAt!.getTime()
-    );
+    return await db.select().from(quotations).orderBy(desc(quotations.createdAt));
+  }
+
+  async getQuotationsByUser(userId: string): Promise<Quotation[]> {
+    return await db
+      .select()
+      .from(quotations)
+      .where(eq(quotations.createdBy, userId))
+      .orderBy(desc(quotations.createdAt));
   }
 
   async getQuotation(id: string): Promise<Quotation | undefined> {
-    return this.quotations.get(id);
+    const [quotation] = await db.select().from(quotations).where(eq(quotations.id, id));
+    return quotation;
+  }
+
+  async updateQuotation(id: string, updates: Partial<InsertQuotation>): Promise<Quotation> {
+    const [updated] = await db
+      .update(quotations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(quotations.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Clients
+  async createClient(client: InsertClient, userId: string): Promise<Client> {
+    const [newClient] = await db
+      .insert(clients)
+      .values({
+        ...client,
+        createdBy: userId,
+      })
+      .returning();
+    return newClient;
+  }
+
+  async getClients(): Promise<Client[]> {
+    return await db.select().from(clients).orderBy(desc(clients.createdAt));
+  }
+
+  async getClient(id: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client;
+  }
+
+  async updateClient(id: string, updates: Partial<InsertClient>): Promise<Client> {
+    const [updated] = await db
+      .update(clients)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(clients.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
