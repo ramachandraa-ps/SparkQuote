@@ -1,6 +1,36 @@
-import { Zap, FileText, Settings, Users, BarChart3, User, LogOut, UserPlus } from "lucide-react";
+import { Zap, FileText, Settings, Users, BarChart3, User, LogOut, UserPlus, Home } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { NavLink, useLocation } from "react-router-dom";
+import { cn } from "@/lib/utils";
+
+interface NavItemProps {
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  testId: string;
+}
+
+function NavItem({ to, icon: Icon, label, testId }: NavItemProps) {
+  const location = useLocation();
+  const isActive = location.pathname === to || (to !== '/' && location.pathname.startsWith(to));
+  
+  return (
+    <NavLink
+      to={to}
+      className={cn(
+        "flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors",
+        isActive
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted"
+      )}
+      data-testid={testId}
+    >
+      <Icon className="h-4 w-4" />
+      <span className="text-sm font-medium">{label}</span>
+    </NavLink>
+  );
+}
 
 export function Sidebar() {
   const { user, logout, isAdmin } = useAuth();
@@ -21,52 +51,51 @@ export function Sidebar() {
       
       <nav className="flex-1 p-4">
         <div className="space-y-2">
-          <a
-            href="#"
-            className="flex items-center space-x-3 px-3 py-2 rounded-lg bg-primary text-primary-foreground"
-            data-testid="nav-quotations"
-          >
-            <FileText className="text-sm" />
-            <span className="text-sm font-medium">Quotations</span>
-          </a>
+          {isAdmin && (
+            <NavItem
+              to="/dashboard"
+              icon={Home}
+              label="Dashboard"
+              testId="nav-dashboard"
+            />
+          )}
           
-          <a
-            href="#"
-            className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            data-testid="nav-clients"
-          >
-            <Users className="text-sm" />
-            <span className="text-sm font-medium">Clients</span>
-          </a>
+          <NavItem
+            to="/quotations"
+            icon={FileText}
+            label="Quotations"
+            testId="nav-quotations"
+          />
           
-          <a
-            href="#"
-            className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            data-testid="nav-reports"
-          >
-            <BarChart3 className="text-sm" />
-            <span className="text-sm font-medium">Reports</span>
-          </a>
+          <NavItem
+            to="/clients"
+            icon={Users}
+            label="Clients"
+            testId="nav-clients"
+          />
+          
+          <NavItem
+            to="/reports"
+            icon={BarChart3}
+            label="Reports"
+            testId="nav-reports"
+          />
 
           {isAdmin && (
             <>
-              <a
-                href="#"
-                className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                data-testid="nav-company-settings"
-              >
-                <Settings className="text-sm" />
-                <span className="text-sm font-medium">Company Settings</span>
-              </a>
+              <NavItem
+                to="/company-settings"
+                icon={Settings}
+                label="Company Settings"
+                testId="nav-company-settings"
+              />
               
-              <a
-                href="#"
-                className="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                data-testid="nav-user-management"
-              >
-                <UserPlus className="text-sm" />
-                <span className="text-sm font-medium">User Management</span>
-              </a>
+              <NavItem
+                to="/user-management"
+                icon={UserPlus}
+                label="User Management"
+                testId="nav-user-management"
+              />
             </>
           )}
         </div>

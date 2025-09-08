@@ -3,8 +3,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChartGantt, UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ChartGantt, UserCheck, Edit3, Plus, Minus } from "lucide-react";
 import { getBudgetAllocation } from "@/lib/quotation-presets";
+import { useState, useEffect } from "react";
+
+interface EditableBudgetItem {
+  name: string;
+  percentage: number;
+  amount: number;
+  features: string[];
+  editable: boolean;
+}
 
 interface QuotationData {
   projectType: 'mobile' | 'web' | 'both';
@@ -16,6 +26,8 @@ interface QuotationData {
   clientEmail: string;
   clientPhone: string;
   clientAddress: string;
+  budgetAllocation?: Record<string, EditableBudgetItem>;
+  customFeatures?: Array<{ name: string; percentage: number; amount: number }>;
 }
 
 interface QuotationFormProps {
@@ -24,6 +36,9 @@ interface QuotationFormProps {
 }
 
 export function QuotationForm({ data, onChange }: QuotationFormProps) {
+  const [isEditingAllocations, setIsEditingAllocations] = useState(false);
+  const [editableAllocations, setEditableAllocations] = useState<Record<string, EditableBudgetItem>>({});
+
   const handleChange = (field: keyof QuotationData, value: string | number) => {
     onChange({
       ...data,
@@ -31,7 +46,54 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
     });
   };
 
-  const budgetAllocation = getBudgetAllocation(data.projectType, data.budget);
+  // Initialize editable allocations when budget or project type changes
+  useEffect(() => {
+    if (data.budget > 0) {
+      const defaultAllocation = getBudgetAllocation(data.projectType, data.budget);
+      const editable: Record<string, EditableBudgetItem> = {};
+      
+      Object.entries(defaultAllocation).forEach(([key, value]) => {
+        editable[key] = {
+          name: key,
+          percentage: value.percentage,
+          amount: value.amount,
+          features: value.features,
+          editable: true
+        };
+      });
+      
+      // Use existing allocation if available
+      if (data.budgetAllocation) {
+        Object.keys(data.budgetAllocation).forEach(key => {
+          if (editable[key]) {
+            editable[key] = { ...data.budgetAllocation![key] };
+          }
+        });
+      }
+      
+      setEditableAllocations(editable);
+    }
+  }, [data.budget, data.projectType]);
+
+  const handleAllocationChange = (category: string, field: 'percentage' | 'amount', value: number) => {
+    const updatedAllocations = { ...editableAllocations };
+    
+    if (field === 'percentage') {
+      updatedAllocations[category].percentage = value;
+      updatedAllocations[category].amount = Math.round((data.budget * value) / 100);
+    } else {
+      updatedAllocations[category].amount = value;
+      updatedAllocations[category].percentage = Math.round((value / data.budget) * 100);
+    }
+    
+    setEditableAllocations(updatedAllocations);
+    onChange({
+      ...data,
+      budgetAllocation: updatedAllocations
+    });
+  };
+
+  const budgetAllocation = data.budgetAllocation || editableAllocations;
 
   return (
     <>
@@ -172,12 +234,22 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
       </Card>
 
       {/* Budget Allocation */}
-      {data.budget > 0 && (
+      {data.budget > 0 && Object.keys(budgetAllocation).length > 0 && (
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center">
-              <ChartGantt className="text-primary mr-2 h-5 w-5" />
-              Budget Allocation & Features
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center">
+                <ChartGantt className="text-primary mr-2 h-5 w-5" />
+                Budget Allocation & Features
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditingAllocations(!isEditingAllocations)}
+              >
+                <Edit3 className="mr-2 h-4 w-4" />
+                {isEditingAllocations ? 'Done' : 'Edit'}
+              </Button>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -187,10 +259,38 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
                   <div className="flex justify-between items-start mb-2">
                     <h4 className="font-medium">{category}</h4>
                     <div className="text-right">
-                      <span className="text-lg font-semibold text-primary" data-testid={`amount-${category.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}>
-                        ₹{details.amount.toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-sm text-muted-foreground ml-2">({details.percentage}%)</span>
+                      {isEditingAllocations ? (
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-2">
+                            <Input
+                              type="number"
+                              value={details.amount}
+                              onChange={(e) => handleAllocationChange(category, 'amount', parseInt(e.target.value) || 0)}
+                              className="w-24 text-right"
+                              min="0"
+                            />
+                            <span className="text-sm">₹</span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Input
+                              type="number"
+                              value={details.percentage}
+                              onChange={(e) => handleAllocationChange(category, 'percentage', parseInt(e.target.value) || 0)}
+                              className="w-16 text-right"
+                              min="0"
+                              max="100"
+                            />
+                            <span className="text-sm">%</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="text-lg font-semibold text-primary" data-testid={`amount-${category.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}>
+                            ₹{details.amount.toLocaleString('en-IN')}
+                          </span>
+                          <span className="text-sm text-muted-foreground ml-2">({details.percentage}%)</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="w-full bg-muted rounded-full h-2 mb-2">

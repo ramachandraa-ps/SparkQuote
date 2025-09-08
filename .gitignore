@@ -4,3 +4,20 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Database files
+*.sqlite
+*.db
+dev.sqlite
+
+# Logs
+*.log
+npm-debug.log*
+
+# Migration files (generated)
+migrations/

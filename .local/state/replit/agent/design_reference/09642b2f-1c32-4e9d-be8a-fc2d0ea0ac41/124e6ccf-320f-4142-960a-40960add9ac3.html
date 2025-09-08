@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sparks AI Solutions - Quotation Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                }
+            },
+            fontFamily: {
+                sans: ["var(--font-sans)"],
+            }
+        },
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(0 0% 100%);
+            --foreground: hsl(222.2 84% 4.9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222.2 84% 4.9%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(222.2 84% 4.9%);
+            --primary: hsl(214 100% 40%);
+            --primary-foreground: hsl(210 40% 98%);
+            --secondary: hsl(210 40% 96%);
+            --secondary-foreground: hsl(222.2 84% 4.9%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215.4 16.3% 46.9%);
+            --accent: hsl(160 84% 39%);
+            --accent-foreground: hsl(0 0% 100%);
+            --destructive: hsl(0 84.2% 60.2%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(214.3 31.8% 91.4%);
+            --input: hsl(214.3 31.8% 91.4%);
+            --ring: hsl(214 100% 40%);
+            --radius: 0.5rem;
+            --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .hide-in-pdf {
+            /* This class will be used to hide elements during PDF generation */
+        }
+        
+        .quotation-content {
+            /* This will be the main content for PDF generation */
+        }
+        
+        @media print {
+            .hide-in-pdf {
+                display: none !important;
+            }
+            .quotation-content {
+                margin: 0;
+                padding: 20px;
+                box-shadow: none;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-background text-foreground font-sans">
+    <div class="flex h-screen bg-muted/20">
+        <!-- Sidebar -->
+        <div class="w-64 bg-card border-r border-border flex flex-col hide-in-pdf">
+            <div class="p-6 border-b border-border">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-primary-foreground text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-semibold text-lg">Sparks AI</h1>
+                        <p class="text-xs text-muted-foreground">Solutions</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="flex-1 p-4">
+                <div class="space-y-2">
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 rounded-lg bg-primary text-primary-foreground">
+                        <i class="fas fa-file-invoice text-sm"></i>
+                        <span class="text-sm font-medium">Quotations</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <i class="fas fa-cog text-sm"></i>
+                        <span class="text-sm font-medium">Company Settings</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <i class="fas fa-users text-sm"></i>
+                        <span class="text-sm font-medium">Clients</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <i class="fas fa-chart-bar text-sm"></i>
+                        <span class="text-sm font-medium">Reports</span>
+                    </a>
+                </div>
+            </nav>
+            
+            <div class="p-4 border-t border-border">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-muted-foreground text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium">Sales Team</p>
+                        <p class="text-xs text-muted-foreground">admin@sparksai.com</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="bg-card border-b border-border px-6 py-4 hide-in-pdf">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-semibold">Quotation Generator</h2>
+                        <p class="text-muted-foreground">Create professional quotations for mobile & web app projects</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="openCompanySettingsModal()" class="px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors">
+                            <i class="fas fa-cog mr-2"></i>
+                            Company Settings
+                        </button>
+                        <button onclick="generatePDF()" class="px-4 py-2 text-sm bg-accent text-accent-foreground rounded-lg hover:bg-accent/90 transition-colors">
+                            <i class="fas fa-download mr-2"></i>
+                            Download PDF
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <main class="flex-1 overflow-auto p-6">
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <!-- Quotation Form -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 hide-in-pdf">
+                        <!-- Project Details -->
+                        <div class="bg-card rounded-xl border border-border p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-project-diagram text-primary mr-2"></i>
+                                Project Details
+                            </h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Project Type</label>
+                                    <select id="projectType" onchange="updatePresets()" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                        <option value="mobile">Mobile App</option>
+                                        <option value="web">Web Application</option>
+                                        <option value="both">Mobile + Web App</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Estimated Budget (INR)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-2 text-muted-foreground">₹</span>
+                                        <input type="number" id="budget" placeholder="50000" onchange="updateBudgetAllocation()" class="w-full pl-8 pr-3 py-2 border border-border rounded-lg bg-background">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Project Name</label>
+                                    <input type="text" id="projectName" placeholder="Enter project name" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Description</label>
+                                    <textarea id="projectDescription" rows="3" placeholder="Brief project description" class="w-full px-3 py-2 border border-border rounded-lg bg-background"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Client Details -->
+                        <div class="bg-card rounded-xl border border-border p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-user-tie text-primary mr-2"></i>
+                                Client Information
+                            </h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Client Name</label>
+                                    <input type="text" id="clientName" placeholder="Enter client name" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Company</label>
+                                    <input type="text" id="clientCompany" placeholder="Enter company name" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Email</label>
+                                    <input type="email" id="clientEmail" placeholder="client@company.com" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Phone</label>
+                                    <input type="tel" id="clientPhone" placeholder="+91 9876543210" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Address</label>
+                                    <textarea id="clientAddress" rows="2" placeholder="Client address" class="w-full px-3 py-2 border border-border rounded-lg bg-background"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Budget Allocation -->
+                    <div class="bg-card rounded-xl border border-border p-6 hide-in-pdf">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-chart-pie text-primary mr-2"></i>
+                            Budget Allocation & Features
+                        </h3>
+                        <div id="budgetAllocation" class="space-y-4">
+                            <!-- Dynamic content will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Generated Quotation -->
+                    <div id="quotationPreview" class="quotation-content bg-card rounded-xl border border-border">
+                        <!-- Quotation content will be generated here -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <!-- Company Settings Modal -->
+    <div id="companyModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 hide-in-pdf">
+        <div class="bg-card rounded-xl border border-border w-full max-w-2xl mx-4 max-h-[90vh] overflow-auto">
+            <div class="p-6 border-b border-border">
+                <h3 class="text-xl font-semibold flex items-center">
+                    <i class="fas fa-building text-primary mr-2"></i>
+                    Company Settings
+                </h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Company Name</label>
+                    <input type="text" id="companyName" value="Sparks AI Solutions" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Address</label>
+                    <textarea id="companyAddress" rows="3" class="w-full px-3 py-2 border border-border rounded-lg bg-background">123 Tech Park, Innovation District, Bangalore, Karnataka 560001, India</textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Phone</label>
+                        <input type="tel" id="companyPhone" value="+91 80 4567 8910" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Email</label>
+                        <input type="email" id="companyEmail" value="info@sparksaisolutions.com" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Website</label>
+                    <input type="url" id="companyWebsite" value="www.sparksaisolutions.com" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Logo URL</label>
+                    <input type="url" id="companyLogo" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Next Quotation Number</label>
+                    <input type="number" id="quotationCounter" value="1" min="0" class="w-full px-3 py-2 border border-border rounded-lg bg-background">
+                </div>
+            </div>
+            <div class="p-6 border-t border-border flex justify-end space-x-3">
+                <button onclick="closeCompanySettingsModal()" class="px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors">
+                    Cancel
+                </button>
+                <button onclick="saveCompanySettings()" class="px-4 py-2 text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    // Global variables
+    let quotationNumber = 1;
+    let currentBudget = 0;
+    
+    // Preset configurations based on budget ranges
+    const presetConfigurations = {
+        mobile: {
+            low: { // Up to ₹75,000
+                'User Authentication': { percentage: 15, features: ['Basic Login/Signup', 'Email Verification'] },
+                'UI/UX Design': { percentage: 25, features: ['Basic Wireframes', 'Simple UI Design'] },
+                'Core Features': { percentage: 35, features: ['3-4 Core Screens', 'Basic Navigation'] },
+                'Backend Development': { percentage: 15, features: ['Basic API Development', 'Database Setup'] },
+                'Testing & Deployment': { percentage: 10, features: ['Basic Testing', 'Play Store Submission'] }
+            },
+            medium: { // ₹75,001 - ₹2,00,000
+                'User Authentication': { percentage: 12, features: ['Advanced Login/Signup', 'Social Authentication', 'Email Verification'] },
+                'UI/UX Design': { percentage: 22, features: ['Detailed Wireframes', 'Custom UI Design', 'User Flow Analysis'] },
+                'Core Features': { percentage: 30, features: ['5-8 Core Screens', 'Advanced Navigation', 'Push Notifications'] },
+                'Backend Development': { percentage: 18, features: ['REST API Development', 'Database Management', 'File Storage'] },
+                'Integration': { percentage: 8, features: ['Third-party Integrations', 'Payment Gateway'] },
+                'Testing & Deployment': { percentage: 10, features: ['Comprehensive Testing', 'App Store Submission', 'Basic Analytics'] }
+            },
+            high: { // ₹2,00,001+
+                'User Authentication': { percentage: 10, features: ['Multi-factor Authentication', 'Social Login', 'Role-based Access'] },
+                'UI/UX Design': { percentage: 20, features: ['Advanced UI/UX', 'Responsive Design', 'Brand Guidelines'] },
+                'Core Features': { percentage: 25, features: ['10+ Screens', 'Complex Navigation', 'Real-time Features'] },
+                'Backend Development': { percentage: 20, features: ['Scalable API Architecture', 'Advanced Database', 'Cloud Integration'] },
+                'Integration & APIs': { percentage: 10, features: ['Multiple Third-party APIs', 'Advanced Integrations'] },
+                'Security & Performance': { percentage: 8, features: ['Security Audit', 'Performance Optimization'] },
+                'Testing & Deployment': { percentage: 7, features: ['Automated Testing', 'CI/CD Pipeline', 'Advanced Analytics'] }
+            }
+        },
+        web: {
+            low: { // Up to ₹50,000
+                'User Authentication': { percentage: 15, features: ['Basic Login System', 'User Registration'] },
+                'Frontend Development': { percentage: 35, features: ['Responsive Design', '3-5 Pages', 'Basic Functionality'] },
+                'Backend Development': { percentage: 25, features: ['Basic Server Setup', 'Database Integration'] },
+                'Hosting & Deployment': { percentage: 15, features: ['Basic Hosting', 'Domain Setup'] },
+                'Testing & Support': { percentage: 10, features: ['Basic Testing', '1 Month Support'] }
+            },
+            medium: { // ₹50,001 - ₹1,50,000
+                'User Authentication': { percentage: 12, features: ['Advanced Authentication', 'User Roles', 'Password Recovery'] },
+                'Frontend Development': { percentage: 30, features: ['Modern UI Framework', '6-10 Pages', 'Interactive Features'] },
+                'Backend Development': { percentage: 25, features: ['RESTful APIs', 'Database Optimization', 'File Management'] },
+                'Integration': { percentage: 10, features: ['Third-party Services', 'Payment Integration'] },
+                'Security & Performance': { percentage: 8, features: ['SSL Certificate', 'Performance Optimization'] },
+                'Testing & Deployment': { percentage: 10, features: ['Comprehensive Testing', 'Production Deployment'] },
+                'Support & Maintenance': { percentage: 5, features: ['3 Months Support', 'Documentation'] }
+            },
+            high: { // ₹1,50,001+
+                'User Authentication': { percentage: 8, features: ['Enterprise Authentication', 'SSO Integration', 'Advanced Security'] },
+                'Frontend Development': { percentage: 25, features: ['Advanced UI/UX', '15+ Pages', 'Progressive Web App'] },
+                'Backend Development': { percentage: 25, features: ['Microservices Architecture', 'Advanced APIs', 'Scalable Database'] },
+                'Integration & APIs': { percentage: 12, features: ['Multiple API Integrations', 'Custom Integrations'] },
+                'Security & Compliance': { percentage: 10, features: ['Security Audit', 'Compliance Setup', 'Data Protection'] },
+                'Performance & Analytics': { percentage: 8, features: ['Advanced Analytics', 'Performance Monitoring'] },
+                'Testing & Deployment': { percentage: 7, features: ['Automated Testing', 'CI/CD Pipeline'] },
+                'Support & Maintenance': { percentage: 5, features: ['6 Months Support', 'Training'] }
+            }
+        },
+        both: {
+            low: { // Up to ₹1,25,000
+                'User Authentication': { percentage: 12, features: ['Unified Login System', 'Cross-platform Auth'] },
+                'Mobile App Development': { percentage: 35, features: ['Basic Mobile App', '4-6 Screens'] },
+                'Web Application': { percentage: 30, features: ['Basic Web Interface', '4-6 Pages'] },
+                'Backend Development': { percentage: 15, features: ['Shared API Backend', 'Database Setup'] },
+                'Testing & Deployment': { percentage: 8, features: ['Basic Testing', 'Deployment Setup'] }
+            },
+            medium: { // ₹1,25,001 - ₹3,50,000
+                'User Authentication': { percentage: 10, features: ['Advanced Cross-platform Auth', 'Social Login'] },
+                'Mobile App Development': { percentage: 28, features: ['Feature-rich Mobile App', '8-12 Screens'] },
+                'Web Application': { percentage: 28, features: ['Interactive Web App', '8-12 Pages'] },
+                'Backend Development': { percentage: 18, features: ['Robust API Layer', 'Advanced Database'] },
+                'Integration': { percentage: 8, features: ['Third-party Integrations', 'Sync Features'] },
+                'Testing & Deployment': { percentage: 8, features: ['Comprehensive Testing', 'Multi-platform Deployment'] }
+            },
+            high: { // ₹3,50,001+
+                'User Authentication': { percentage: 8, features: ['Enterprise-grade Authentication', 'Advanced Security'] },
+                'Mobile App Development': { percentage: 25, features: ['Advanced Mobile App', '15+ Screens', 'Offline Support'] },
+                'Web Application': { percentage: 25, features: ['Advanced Web Platform', '15+ Pages', 'Real-time Features'] },
+                'Backend Development': { percentage: 20, features: ['Scalable Microservices', 'Cloud Architecture'] },
+                'Integration & APIs': { percentage: 10, features: ['Complex Integrations', 'Custom APIs'] },
+                'Security & Performance': { percentage: 7, features: ['Security Audit', 'Performance Optimization'] },
+                'Testing & Deployment': { percentage: 5, features: ['Automated Testing', 'CI/CD Pipeline', 'Monitoring'] }
+            }
+        }
+    };
+    
+    // Initialize the application
+    document.addEventListener('DOMContentLoaded', function() {
+        updatePresets();
+        generateQuotationPreview();
+    });
+    
+    // Update presets based on project type and budget
+    function updatePresets() {
+        const budget = parseInt(document.getElementById('budget').value) || 0;
+        currentBudget = budget;
+        updateBudgetAllocation();
+    }
+    
+    // Update budget allocation display
+    function updateBudgetAllocation() {
+        const projectType = document.getElementById('projectType').value;
+        const budget = parseInt(document.getElementById('budget').value) || 0;
+        currentBudget = budget;
+        
+        let budgetRange = 'low';
+        if (projectType === 'mobile') {
+            budgetRange = budget > 200000 ? 'high' : budget > 75000 ? 'medium' : 'low';
+        } else if (projectType === 'web') {
+            budgetRange = budget > 150000 ? 'high' : budget > 50000 ? 'medium' : 'low';
+        } else if (projectType === 'both') {
+            budgetRange = budget > 350000 ? 'high' : budget > 125000 ? 'medium' : 'low';
+        }
+        
+        const presets = presetConfigurations[projectType][budgetRange];
+        const allocationContainer = document.getElementById('budgetAllocation');
+        
+        let html = '<div class="grid gap-4">';
+        
+        Object.entries(presets).forEach(([category, details]) => {
+            const amount = Math.round((details.percentage / 100) * budget);
+            html += `
+                <div class="border border-border rounded-lg p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-medium">${category}</h4>
+                        <div class="text-right">
+                            <span class="text-lg font-semibold text-primary">₹${amount.toLocaleString('en-IN')}</span>
+                            <span class="text-sm text-muted-foreground ml-2">(${details.percentage}%)</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-muted rounded-full h-2 mb-2">
+                        <div class="bg-primary h-2 rounded-full" style="width: ${details.percentage}%"></div>
+                    </div>
+                    <ul class="text-sm text-muted-foreground space-y-1">
+                        ${details.features.map(feature => `<li class="flex items-center"><i class="fas fa-check text-accent mr-2"></i>${feature}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        
+        // Add total budget display
+        html += `
+            <div class="mt-6 p-4 bg-primary/5 border border-primary/20 rounded-lg">
+                <div class="flex justify-between items-center">
+                    <h4 class="text-lg font-semibold">Total Project Budget</h4>
+                    <span class="text-2xl font-bold text-primary">₹${budget.toLocaleString('en-IN')}</span>
+                </div>
+            </div>
+        `;
+        
+        allocationContainer.innerHTML = html;
+        generateQuotationPreview();
+    }
+    
+    // Generate quotation preview
+    function generateQuotationPreview() {
+        const projectType = document.getElementById('projectType').value;
+        const budget = parseInt(document.getElementById('budget').value) || 0;
+        const projectName = document.getElementById('projectName').value || 'Untitled Project';
+        const projectDescription = document.getElementById('projectDescription').value || 'Project description not provided';
+        
+        const clientName = document.getElementById('clientName').value || 'Client Name';
+        const clientCompany = document.getElementById('clientCompany').value || 'Company Name';
+        const clientEmail = document.getElementById('clientEmail').value || 'client@email.com';
+        const clientPhone = document.getElementById('clientPhone').value || 'Phone Number';
+        const clientAddress = document.getElementById('clientAddress').value || 'Client Address';
+        
+        const companyName = document.getElementById('companyName')?.value || 'Sparks AI Solutions';
+        const companyAddress = document.getElementById('companyAddress')?.value || '123 Tech Park, Innovation District, Bangalore, Karnataka 560001, India';
+        const companyPhone = document.getElementById('companyPhone')?.value || '+91 80 4567 8910';
+        const companyEmail = document.getElementById('companyEmail')?.value || 'info@sparksaisolutions.com';
+        const companyWebsite = document.getElementById('companyWebsite')?.value || 'www.sparksaisolutions.com';
+        
+        let budgetRange = 'low';
+        if (projectType === 'mobile') {
+            budgetRange = budget > 200000 ? 'high' : budget > 75000 ? 'medium' : 'low';
+        } else if (projectType === 'web') {
+            budgetRange = budget > 150000 ? 'high' : budget > 50000 ? 'medium' : 'low';
+        } else if (projectType === 'both') {
+            budgetRange = budget > 350000 ? 'high' : budget > 125000 ? 'medium' : 'low';
+        }
+        
+        const presets = presetConfigurations[projectType][budgetRange];
+        
+        const quotationDate = new Date().toLocaleDateString('en-IN');
+        
+        let quotationHtml = `
+            <div class="p-8 bg-white text-gray-900" style="font-family: 'Inter', sans-serif;">
+                <!-- Header -->
+                <div class="flex justify-between items-start mb-8 pb-6 border-b-2 border-blue-600">
+                    <div>
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mr-4">
+                                <i class="fas fa-bolt text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl font-bold text-blue-600">${companyName}</h1>
+                                <p class="text-sm text-gray-600">Professional Software Solutions</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-600 space-y-1">
+                            <p><i class="fas fa-map-marker-alt mr-2"></i>${companyAddress}</p>
+                            <p><i class="fas fa-phone mr-2"></i>${companyPhone}</p>
+                            <p><i class="fas fa-envelope mr-2"></i>${companyEmail}</p>
+                            <p><i class="fas fa-globe mr-2"></i>${companyWebsite}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-3xl font-bold text-gray-800 mb-2">QUOTATION</h2>
+                        <div class="text-sm text-gray-600">
+                            <p><strong>Quote #:</strong> QT-${String(quotationNumber).padStart(4, '0')}</p>
+                            <p><strong>Date:</strong> ${quotationDate}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Client Information -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Bill To:</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="font-semibold text-lg">${clientName}</p>
+                        <p class="text-gray-700">${clientCompany}</p>
+                        <p class="text-gray-600">${clientAddress}</p>
+                        <p class="text-gray-600">${clientEmail}</p>
+                        <p class="text-gray-600">${clientPhone}</p>
+                    </div>
+                </div>
+                
+                <!-- Project Details -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Project Details:</h3>
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <p class="font-semibold text-lg text-blue-800">${projectName}</p>
+                        <p class="text-gray-700 mt-2">${projectDescription}</p>
+                        <p class="text-sm text-gray-600 mt-2"><strong>Project Type:</strong> ${projectType.charAt(0).toUpperCase() + projectType.slice(1)} Application</p>
+                    </div>
+                </div>
+                
+                <!-- Services Breakdown -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Services & Pricing Breakdown:</h3>
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="border border-gray-300 px-4 py-3 text-left font-semibold">Service</th>
+                                <th class="border border-gray-300 px-4 py-3 text-left font-semibold">Features Included</th>
+                                <th class="border border-gray-300 px-4 py-3 text-center font-semibold">%</th>
+                                <th class="border border-gray-300 px-4 py-3 text-right font-semibold">Amount (INR)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+        `;
+        
+        Object.entries(presets).forEach(([category, details]) => {
+            const amount = Math.round((details.percentage / 100) * budget);
+            quotationHtml += `
+                <tr>
+                    <td class="border border-gray-300 px-4 py-3 font-medium">${category}</td>
+                    <td class="border border-gray-300 px-4 py-3 text-sm">
+                        <ul class="list-disc list-inside space-y-1">
+                            ${details.features.map(feature => `<li>${feature}</li>`).join('')}
+                        </ul>
+                    </td>
+                    <td class="border border-gray-300 px-4 py-3 text-center">${details.percentage}%</td>
+                    <td class="border border-gray-300 px-4 py-3 text-right font-medium">₹${amount.toLocaleString('en-IN')}</td>
+                </tr>
+            `;
+        });
+        
+        quotationHtml += `
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-blue-600 text-white">
+                                <td colspan="3" class="border border-blue-600 px-4 py-4 text-right font-bold text-lg">Total Project Cost:</td>
+                                <td class="border border-blue-600 px-4 py-4 text-right font-bold text-xl">₹${budget.toLocaleString('en-IN')}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <!-- Timeline & Terms -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-gray-800">Project Timeline:</h3>
+                        <div class="bg-green-50 p-4 rounded-lg text-sm">
+                            <ul class="space-y-2">
+                                <li><strong>Planning & Design:</strong> 1-2 weeks</li>
+                                <li><strong>Development:</strong> 4-8 weeks</li>
+                                <li><strong>Testing & Review:</strong> 1-2 weeks</li>
+                                <li><strong>Deployment:</strong> 1 week</li>
+                            </ul>
+                            <p class="mt-3 font-medium text-green-800">Total Duration: 7-13 weeks</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3 text-gray-800">Payment Terms:</h3>
+                        <div class="bg-orange-50 p-4 rounded-lg text-sm">
+                            <ul class="space-y-2">
+                                <li><strong>Advance Payment:</strong> 40% on project start</li>
+                                <li><strong>Milestone Payment:</strong> 40% on development completion</li>
+                                <li><strong>Final Payment:</strong> 20% on project delivery</li>
+                            </ul>
+                            <p class="mt-3 text-orange-800">Payment methods: Bank Transfer, UPI, Cheque</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer -->
+                <div class="border-t-2 border-gray-200 pt-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-semibold mb-2">Terms & Conditions:</h4>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• This quotation is valid for 30 days</li>
+                                <li>• Additional features may incur extra charges</li>
+                                <li>• Source code will be provided upon full payment</li>
+                                <li>• 3 months free support included</li>
+                            </ul>
+                        </div>
+                        <div class="text-right">
+                            <div class="mb-4">
+                                <p class="text-sm text-gray-600">For any queries, contact us:</p>
+                                <p class="font-semibold">${companyEmail}</p>
+                                <p class="font-semibold">${companyPhone}</p>
+                            </div>
+                            <div class="mt-8">
+                                <p class="text-sm text-gray-600">Authorized Signature</p>
+                                <div class="border-t border-gray-400 mt-8 pt-2 w-48 ml-auto">
+                                    <p class="text-sm font-medium">${companyName}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('quotationPreview').innerHTML = quotationHtml;
+    }
+    
+    // Company settings modal functions
+    function openCompanySettingsModal() {
+        document.getElementById('companyModal').classList.remove('hidden');
+        document.getElementById('companyModal').classList.add('flex');
+    }
+    
+    function closeCompanySettingsModal() {
+        document.getElementById('companyModal').classList.add('hidden');
+        document.getElementById('companyModal').classList.remove('flex');
+    }
+    
+    function saveCompanySettings() {
+        quotationNumber = parseInt(document.getElementById('quotationCounter').value) || 1;
+        generateQuotationPreview();
+        closeCompanySettingsModal();
+        
+        // Show success message
+        showNotification('Company settings saved successfully!', 'success');
+    }
+    
+    // PDF Generation function
+    function generatePDF() {
+        // TODO: Implement PDF generation using libraries like jsPDF or Puppeteer
+        // For now, we'll use the browser's print functionality
+        const quotationContent = document.getElementById('quotationPreview');
+        const printWindow = window.open('', '_blank');
+        
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Quotation QT-${String(quotationNumber).padStart(4, '0')}</title>
+                <style>
+                    body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 20px; }
+                    @media print {
+                        body { margin: 0; padding: 0; }
+                    }
+                </style>
+                <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+            </head>
+            <body>
+                ${quotationContent.innerHTML}
+            </body>
+            </html>
+        `);
+        
+        printWindow.document.close();
+        printWindow.focus();
+        
+        setTimeout(() => {
+            printWindow.print();
+        }, 500);
+        
+        // Increment quotation number for next quotation
+        quotationNumber++;
+        document.getElementById('quotationCounter').value = quotationNumber;
+        
+        showNotification('Quotation generated successfully!', 'success');
+    }
+    
+    // Utility function to show notifications
+    function showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 p-4 rounded-lg text-white z-50 ${type === 'success' ? 'bg-green-500' : 'bg-blue-500'}`;
+        notification.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle mr-2"></i>
+                ${message}
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+    
+    // Event listeners for real-time updates
+    document.addEventListener('input', function(e) {
+        if (['clientName', 'clientCompany', 'clientEmail', 'clientPhone', 'clientAddress', 
+             'projectName', 'projectDescription'].includes(e.target.id)) {
+            generateQuotationPreview();
+        }
+    });
+    </script>
+</body>
+</html>

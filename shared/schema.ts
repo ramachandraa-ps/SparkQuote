@@ -1,36 +1,36 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, jsonb, timestamp, index } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer, blob, index } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Session storage table for authentication
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
-    sid: varchar("sid").primaryKey(),
-    sess: jsonb("sess").notNull(),
-    expire: timestamp("expire").notNull(),
+    sid: text("sid").primaryKey(),
+    sess: text("sess").notNull(), // JSON stored as text in SQLite
+    expire: integer("expire").notNull(), // Unix timestamp
   },
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
 // Enhanced users table with roles and authentication
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   role: text("role").notNull().default("sales"), // admin, sales, hr, product_manager
-  isActive: jsonb("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-  createdBy: varchar("created_by"),
+  isActive: integer("is_active", { mode: 'boolean' }).default(true),
+  createdAt: integer("created_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  createdBy: text("created_by"),
 });
 
 // Enhanced company settings with image uploads
-export const companySettings = pgTable("company_settings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const companySettings = sqliteTable("company_settings", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: text("name").notNull(),
   address: text("address").notNull(),
   phone: text("phone").notNull(),
@@ -38,13 +38,17 @@ export const companySettings = pgTable("company_settings", {
   website: text("website"),
   logoUrl: text("logo_url"),
   signatureUrl: text("signature_url"),
+  logoFilename: text("logo_filename"),
+  signatureFilename: text("signature_filename"),
+  termsConditions: text("terms_conditions").default("Standard terms and conditions apply. Payment due within 30 days."),
+  taxRate: integer("tax_rate").default(18), // Tax percentage (18% for India GST)
   quotationCounter: integer("quotation_counter").default(1),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedAt: integer("updated_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
 });
 
 // Enhanced quotations table with user tracking
-export const quotations = pgTable("quotations", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const quotations = sqliteTable("quotations", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   quotationNumber: text("quotation_number").notNull().unique(),
   projectType: text("project_type").notNull(),
   budget: integer("budget").notNull(),
@@ -55,25 +59,46 @@ export const quotations = pgTable("quotations", {
   clientEmail: text("client_email"),
   clientPhone: text("client_phone"),
   clientAddress: text("client_address"),
-  budgetAllocation: jsonb("budget_allocation").notNull(),
+  budgetAllocation: text("budget_allocation").notNull(), // JSON stored as text
   status: text("status").default("draft"), // draft, sent, accepted, rejected
-  createdBy: varchar("created_by").notNull().references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  termsConditions: text("terms_conditions"),
+  taxAmount: integer("tax_amount").default(0),
+  totalAmount: integer("total_amount"), // budget + tax
+  sentAt: integer("sent_at", { mode: 'timestamp' }),
+  acceptedAt: integer("accepted_at", { mode: 'timestamp' }),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  createdAt: integer("created_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
 });
 
 // Clients table for customer management
-export const clients = pgTable("clients", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const clients = sqliteTable("clients", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: text("name").notNull(),
   company: text("company"),
   email: text("email"),
   phone: text("phone"),
   address: text("address"),
+  industry: text("industry"), // IT, Healthcare, Finance, etc.
+  companySize: text("company_size"), // startup, small, medium, large
+  totalBusiness: integer("total_business").default(0), // Total value of business
+  lastContactDate: integer("last_contact_date", { mode: 'timestamp' }),
   notes: text("notes"),
-  createdBy: varchar("created_by").notNull().references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  createdAt: integer("created_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
+});
+
+// Activity logs for tracking user actions
+export const activityLogs = sqliteTable("activity_logs", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id),
+  action: text("action").notNull(), // created, updated, deleted, sent, accepted, etc.
+  entityType: text("entity_type").notNull(), // quotation, client, user, settings
+  entityId: text("entity_id"),
+  description: text("description").notNull(),
+  metadata: text("metadata"), // JSON stored as text for additional context
+  createdAt: integer("created_at", { mode: 'timestamp' }).default(sql`(unixepoch())`),
 });
 
 // User schemas
@@ -132,3 +157,6 @@ export type Quotation = typeof quotations.$inferSelect;
 
 export type InsertClient = z.infer<typeof insertClientSchema>;
 export type Client = typeof clients.$inferSelect;
+
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = typeof activityLogs.$inferInsert;

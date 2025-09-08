@@ -1,8 +1,12 @@
 import type { Express, RequestHandler } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import session from "express-session";
-import connectPg from "connect-pg-simple";
+import MemoryStore from "memorystore";
+import path from "path";
+import { fileURLToPath } from 'url';
 import { storage } from "./storage";
+import { upload, deleteFile, getFileUrl } from "./upload";
 import { 
   insertCompanySettingsSchema, 
   insertQuotationSchema, 
@@ -22,12 +26,12 @@ declare module 'express-session' {
 
 // Session configuration
 function setupSession(app: Express) {
-  const pgStore = connectPg(session);
-  const sessionStore = new pgStore({
-    conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
-    ttl: 7 * 24 * 60 * 60, // 1 week in seconds
-    tableName: "sessions",
+  // For SQLite, use memory store (sessions won't persist between server restarts in development)
+  // For production with Turso, you'd want to implement a custom store
+  const Store = MemoryStore(session);
+
+  const sessionStore = new Store({
+    checkPeriod: 86400000 // prune expired entries every 24h
   });
 
   app.use(session({
@@ -61,6 +65,11 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup session middleware
   setupSession(app);
+
+  // Serve uploaded files statically
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
   // Authentication Routes
   app.post("/api/auth/login", async (req, res) => {
@@ -137,8 +146,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: "Sparks AI Solutions",
           address: "123 Tech Park, Innovation District, Bangalore, Karnataka 560001, India",
           phone: "+91 80 4567 8910",
-          email: "info@sparksaisolutions.com",
-          website: "www.sparksaisolutions.com",
+          email: "info@sparksai.in",
+          website: "www.sparksai.in",
           logoUrl: null,
           signatureUrl: null,
           quotationCounter: 1,
@@ -224,9 +233,162 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertClientSchema.parse(req.body);
       const client = await storage.createClient(validatedData, req.session.userId!);
+      
+      // Log activity
+      await storage.createActivityLog({
+        userId: req.session.userId!,
+        action: 'created',
+        entityType: 'client',
+        entityId: client.id,
+        description: `Created client: ${client.name}`
+      });
+      
       res.json(client);
     } catch (error) {
       res.status(400).json({ message: "Invalid client data" });
+    }
+  });
+
+  app.get("/api/clients/:id", requireAuth, async (req, res) => {
+    try {
+      const client = await storage.getClient(req.params.id);
+      if (!client) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+      res.json(client);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client" });
+    }
+  });
+
+  app.put("/api/clients/:id", requireAuth, async (req, res) => {
+    try {
+      const validatedData = insertClientSchema.parse(req.body);
+      const updatedClient = await storage.updateClient(req.params.id, validatedData);
+      
+      // Log activity
+      await storage.createActivityLog({
+        userId: req.session.userId!,
+        action: 'updated',
+        entityType: 'client',
+        entityId: updatedClient.id,
+        description: `Updated client: ${updatedClient.name}`
+      });
+      
+      res.json(updatedClient);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update client" });
+    }
+  });
+
+  app.delete("/api/clients/:id", requireAuth, async (req, res) => {
+    try {
+      const client = await storage.getClient(req.params.id);
+      if (!client) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+      
+      await storage.deleteClient(req.params.id);
+      
+      // Log activity
+      await storage.createActivityLog({
+        userId: req.session.userId!,
+        action: 'deleted',
+        entityType: 'client',
+        entityId: req.params.id,
+        description: `Deleted client: ${client.name}`
+      });
+      
+      res.json({ message: "Client deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete client" });
+    }
+  });
+
+  app.get("/api/clients/:id/quotations", requireAuth, async (req, res) => {
+    try {
+      const quotations = await storage.getQuotationsByClient(req.params.id);
+      res.json(quotations);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch client quotations" });
+    }
+  });
+
+  // File Upload Routes (Protected)
+  app.post("/api/upload/company-logo", requireAuth, requireAdmin, upload.single('logo'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const filename = req.file.filename;
+      const url = getFileUrl(filename);
+      
+      // Update company settings with new logo
+      const currentSettings = await storage.getCompanySettings();
+      if (currentSettings?.logoFilename) {
+        // Delete old logo file
+        deleteFile(currentSettings.logoFilename);
+      }
+
+      const updatedSettings = await storage.updateCompanySettings({
+        ...currentSettings,
+        logoFilename: filename,
+        logoUrl: url
+      });
+
+      res.json({ 
+        url,
+        filename,
+        message: "Company logo uploaded successfully" 
+      });
+    } catch (error) {
+      console.error('Logo upload error:', error);
+      res.status(500).json({ message: "Failed to upload company logo" });
+    }
+  });
+
+  app.post("/api/upload/signature", requireAuth, requireAdmin, upload.single('signature'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const filename = req.file.filename;
+      const url = getFileUrl(filename);
+      
+      // Update company settings with new signature
+      const currentSettings = await storage.getCompanySettings();
+      if (currentSettings?.signatureFilename) {
+        // Delete old signature file
+        deleteFile(currentSettings.signatureFilename);
+      }
+
+      const updatedSettings = await storage.updateCompanySettings({
+        ...currentSettings,
+        signatureFilename: filename,
+        signatureUrl: url
+      });
+
+      res.json({ 
+        url,
+        filename,
+        message: "Signature uploaded successfully" 
+      });
+    } catch (error) {
+      console.error('Signature upload error:', error);
+      res.status(500).json({ message: "Failed to upload signature" });
+    }
+  });
+
+  // Analytics Routes (Protected)
+  app.get("/api/analytics/dashboard", requireAuth, async (req, res) => {
+    try {
+      const dashboardData = await storage.getDashboardAnalytics(req.session.userId!);
+      res.json(dashboardData);
+    } catch (error) {
+      console.error('Dashboard analytics error:', error);
+      res.status(500).json({ message: "Failed to fetch dashboard analytics" });
     }
   });
 
